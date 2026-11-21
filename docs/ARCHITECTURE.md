@@ -172,6 +172,14 @@ not open, and it is local-only.
 * Adding macOS/Linux installers is a matter of building on those hosts (see README);
   the `bundle.targets` list already covers `app`, `dmg`, `deb`, `rpm`, `appimage` when
   built on the matching platform.
+* `crate-type` is `["rlib"]` only. The upstream Tauri template also lists `staticlib`
+  and `cdylib` for iOS and Android; desktop Windows/macOS/Linux do not consume them, and
+  on Windows the static library was ~850 MB per debug build. Add them back with a mobile
+  target, not before.
+* Debug builds use `debug = "line-tables-only"` so backtraces keep file/line information
+  without the full variable-level debuginfo that stuffed `target/` with gigabytes.
+  Cargo does not garbage-collect superseded `build/<crate>/<hash>/out/` directories, so
+  reclaim them with `cargo clean` in `src-tauri/` if the folder grows large again.
 
 ## 10. Testing strategy
 

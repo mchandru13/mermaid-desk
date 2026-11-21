@@ -9,8 +9,14 @@ it for people deciding whether to upgrade (see `docs/RELEASING.md`).
 
 ## [Unreleased]
 
-Nothing yet. Add entries here as changes land; move them into a dated version
-section when you cut a release.
+Smaller debug build artifacts.
+
+### Changed
+
+- Debug builds no longer produce unused mobile static/CDylib artifacts, and carry
+  line-table debuginfo instead of full variable-level detail. A single debug build
+  previously left about 1.3 GB of dead intermediate files behind, and superseded
+  builds were never collected; `cargo clean` reclaims the backlog once.
 
 ## [1.3.1] - 2026-11-21
 

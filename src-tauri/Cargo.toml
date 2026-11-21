@@ -9,7 +9,19 @@ rust-version = "1.82"
 
 [lib]
 name = "mermaid_desk_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# Desktop-only targets. The `staticlib`/`cdylib` entries in the upstream Tauri template
+# exist for iOS and Android; on Windows each build wrote a ~850 MB static library that
+# nothing consumed. Restore them if a mobile target is ever added.
+crate-type = ["rlib"]
+
+# Debug builds link every dependency into a single fat static library with full
+# debuginfo, which reached gigabytes per build. Keep line tables so backtraces stay
+# useful without the variable-level detail.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.test]
+debug = "line-tables-only"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
