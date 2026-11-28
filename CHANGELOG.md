@@ -9,7 +9,11 @@ it for people deciding whether to upgrade (see `docs/RELEASING.md`).
 
 ## [Unreleased]
 
-Smaller debug build artifacts.
+Nothing yet.
+
+## [1.3.2] - 2026-11-28
+
+Three correctness fixes found in a general code audit, plus smaller debug builds.
 
 ### Changed
 
@@ -20,10 +24,26 @@ Smaller debug build artifacts.
 
 ### Fixed
 
-- Recovery snapshots that exceed the restore-size limit after JSON serialization are
-  rejected before replacing the previous recovery file.
-- Closing a tab releases its Monaco model, and opening duplicate paths in one batch
-  focuses a single tab instead of creating duplicates.
+- **Recovery could lose the session.** The size check counted raw document text, but
+  the file written to disk is JSON, which can be larger. A snapshot with heavily
+  escaped content could therefore pass the check, replace the last good
+  `session.json`, and then be rejected on the next launch. The serialized size is now
+  checked before the write, so a too-large snapshot leaves the previous one in place.
+- **Closed tabs kept their editor buffers.** Every document's Monaco model stayed in
+  memory after its tab was closed, because switching and closing shared one code path.
+  Closing a tab now disposes its model; switching tabs still keeps it and its undo
+  history.
+- **One open could produce two tabs.** Files handed to the app in a single batch — an
+  OS hand-off or a multi-file drop — were compared only against tabs already on
+  screen, not against earlier files in the same batch. A repeated path could open
+  twice; equivalent Windows paths differing in case or separator now collapse into one
+  tab and focus it.
+
+### Verification
+
+73 Vitest, 70 Rust and 31 release-tooling tests, 26 Playwright scenarios and 54 checks
+against the installed Windows build. Also `npm run build`, `cargo fmt --check` and
+`cargo clippy --all-targets -D warnings`.
 
 ## [1.3.1] - 2026-11-21
 
