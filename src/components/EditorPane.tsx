@@ -43,6 +43,15 @@ export function disposeDocumentModel(documentId: string): void {
   }
 }
 
+export function disposeRemovedDocumentModels(
+  previousIds: Set<string>,
+  currentIds: Set<string>,
+): void {
+  for (const id of previousIds) {
+    if (!currentIds.has(id)) disposeDocumentModel(id);
+  }
+}
+
 export function EditorPane({
   documentId,
   content,

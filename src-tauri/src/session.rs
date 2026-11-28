@@ -288,6 +288,9 @@ fn set_aside(path: &Path) {
 pub(crate) fn write_session(dir: &Path, snapshot: &SessionSnapshot) -> AppResult<()> {
     let bytes = serde_json::to_vec(snapshot)
         .map_err(|err| AppError::invalid(format!("Cannot serialise the session: {err}")))?;
+    if bytes.len() as u64 > MAX_SESSION_BYTES {
+        return Err(AppError::invalid("The session is too large to save."));
+    }
     write_atomic(&session_path(dir), &bytes)
 }
 
@@ -685,6 +688,45 @@ mod tests {
 
         write_session(dir.path(), &snapshot).unwrap();
         let loaded = read_session(dir.path()).unwrap();
+        assert_eq!(loaded.documents[0].content.as_deref(), Some("graph TD"));
+    }
+
+    #[test]
+    fn oversized_serialized_session_does_not_replace_previous_snapshot() {
+        let dir = tempfile::tempdir().unwrap();
+        let previous = SessionSnapshot {
+            version: SESSION_VERSION,
+            active: 0,
+            documents: vec![SessionDocument {
+                path: None,
+                name: "Previous".to_string(),
+                content: Some("graph TD".to_string()),
+                modified: None,
+                dirty: true,
+            }],
+        };
+        write_session(dir.path(), &previous).unwrap();
+
+        let escaped_content = "\u{1}".repeat((MAX_SESSION_BYTES / 6 + 1) as usize);
+        let oversized = SessionSnapshot {
+            version: SESSION_VERSION,
+            active: 0,
+            documents: vec![SessionDocument {
+                path: None,
+                name: "Large draft".to_string(),
+                content: Some(escaped_content),
+                modified: None,
+                dirty: true,
+            }],
+        };
+
+        assert!(oversized.documents[0].content.as_ref().unwrap().len() as u64 <= MAX_SESSION_BYTES);
+        let sanitized = sanitize_snapshot(oversized, &DocumentAccess::default()).unwrap();
+        assert!(serde_json::to_vec(&sanitized).unwrap().len() as u64 > MAX_SESSION_BYTES);
+        assert!(write_session(dir.path(), &sanitized).is_err());
+
+        let loaded = read_session(dir.path()).unwrap();
+        assert_eq!(loaded.documents[0].name, "Previous");
         assert_eq!(loaded.documents[0].content.as_deref(), Some("graph TD"));
     }
 

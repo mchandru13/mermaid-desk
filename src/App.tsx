@@ -10,7 +10,11 @@ import { tightenSvgForExport } from "./lib/export";
 import { matchShortcut, type ShortcutAction } from "./lib/shortcuts";
 import { Toolbar } from "./components/Toolbar";
 import { TabStrip } from "./components/TabStrip";
-import { EditorPane, disposeDocumentModel, type EditorApi } from "./components/EditorPane";
+import {
+  EditorPane,
+  disposeRemovedDocumentModels,
+  type EditorApi,
+} from "./components/EditorPane";
 import { PreviewPane } from "./components/PreviewPane";
 import { StatusBar } from "./components/StatusBar";
 import { TemplateGallery } from "./components/TemplateGallery";
@@ -90,6 +94,13 @@ export default function App() {
   const workspace = useWorkspace({ confirm, promptUnsaved, notify });
   const { settings, documents, active, activeId } = workspace;
   const resolvedTheme: ResolvedTheme = resolveTheme(settings.theme, systemDark);
+  const previousDocumentIds = useRef(new Set<string>());
+
+  useEffect(() => {
+    const currentIds = new Set(documents.map((document) => document.id));
+    disposeRemovedDocumentModels(previousDocumentIds.current, currentIds);
+    previousDocumentIds.current = currentIds;
+  }, [documents]);
 
   useEffect(() => {
     applyThemeToDocument(resolvedTheme);
@@ -619,5 +630,3 @@ export default function App() {
     </div>
   );
 }
-
-export { disposeDocumentModel };

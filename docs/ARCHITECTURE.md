@@ -79,6 +79,8 @@ interface OpenDocument {
 * New documents have `path = null` and are saved through the native Save As dialog,
   which appends `.mmd` when no extension is typed.
 * Optional auto-save applies only to documents that already have a path.
+* Each tab owns a Monaco model; closing a tab disposes its model, while switching
+  tabs preserves it and its undo history.
 
 ## 4. Rendering pipeline
 
@@ -140,7 +142,8 @@ only their path, because restore re-reads them from disk. The file is written on
 800 ms debounce and flushed when the window closes or File ▸ Exit is chosen (both run
 the unsaved-changes guard first). A confirmed "close without saving"
 leaves the dirty buffers out, so they do not reappear. Sessions are capped at 20
-documents and 16 MiB of content; a corrupt or oversized file is ignored.
+documents and 16 MiB of serialized data; an oversized snapshot is rejected before it
+replaces the last recovery file.
 
 Security: the renderer supplies the snapshot, so every path in it must already be
 authorised in the current session; otherwise the write is refused. Restore is therefore

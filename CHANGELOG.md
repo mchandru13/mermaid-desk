@@ -18,6 +18,13 @@ Smaller debug build artifacts.
   previously left about 1.3 GB of dead intermediate files behind, and superseded
   builds were never collected; `cargo clean` reclaims the backlog once.
 
+### Fixed
+
+- Recovery snapshots that exceed the restore-size limit after JSON serialization are
+  rejected before replacing the previous recovery file.
+- Closing a tab releases its Monaco model, and opening duplicate paths in one batch
+  focuses a single tab instead of creating duplicates.
+
 ## [1.3.1] - 2026-11-21
 
 Every Help menu item works again.

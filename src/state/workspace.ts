@@ -141,40 +141,40 @@ export function useWorkspace({ confirm, promptUnsaved, notify }: WorkspaceOption
     [persistSettings],
   );
 
-  const addPayload = useCallback(
-    (payload: DocumentPayload): OpenDocument => {
-      const existing = findOpenDocument(documentsRef.current, payload.path);
-      if (existing) {
-        setActiveId(existing.id);
-        return existing;
-      }
-      const document = fromPayload(payload);
-      setDocuments((current) => [...current, document]);
-      setActiveId(document.id);
-      rememberRecent(payload.path);
-      return document;
-    },
-    [rememberRecent],
-  );
-
   const openPayloads = useCallback(
     (payloads: DocumentPayload[]) => {
       if (payloads.length === 0) return;
+      let nextDocuments = documentsRef.current;
       let last: OpenDocument | null = null;
+      const openedIds = new Set<string>();
       for (const payload of payloads) {
-        last = addPayload(payload);
+        const existing = findOpenDocument(nextDocuments, payload.path);
+        if (existing) {
+          last = existing;
+          openedIds.add(existing.id);
+          continue;
+        }
+        last = fromPayload(payload);
+        nextDocuments = [...nextDocuments, last];
+        openedIds.add(last.id);
+        rememberRecent(payload.path);
       }
+      if (nextDocuments !== documentsRef.current) {
+        documentsRef.current = nextDocuments;
+        setDocuments(nextDocuments);
+      }
+      if (last) setActiveId(last.id);
       if (last) {
         notify({
           text:
-            payloads.length === 1
+            openedIds.size === 1
               ? `Opened ${last.name}`
-              : `Opened ${payloads.length} diagrams`,
+              : `Opened ${openedIds.size} diagrams`,
           tone: "success",
         });
       }
     },
-    [addPayload, notify],
+    [notify, rememberRecent],
   );
 
   const createDocument = useCallback((content?: string, name?: string) => {
@@ -192,7 +192,8 @@ export function useWorkspace({ confirm, promptUnsaved, notify }: WorkspaceOption
     }
   }, [notify, openPayloads]);
 
-  const updateContent = useCallback((id: string, content: string) => {    setDocuments((current) => {
+  const updateContent = useCallback((id: string, content: string) => {
+    setDocuments((current) => {
       const target = current.find((document) => document.id === id);
       if (!target || target.content === content) return current;
       return replaceDocument(current, id, { content });
@@ -487,14 +488,14 @@ export function useWorkspace({ confirm, promptUnsaved, notify }: WorkspaceOption
       if (session) {
         restored = session.documents.map(fromSession);
         const index = Math.min(session.active, Math.max(restored.length - 1, 0));
-        // addPayload reads this ref, so make restored tabs visible for de-duplication.
+        // Make restored tabs visible before OS-handed paths are de-duplicated.
         documentsRef.current = restored;
         setDocuments(restored);
         setActiveId(restored.length > 0 ? restored[index].id : null);
       }
 
       if (pending.length > 0) {
-        for (const payload of pending) addPayload(payload);
+        openPayloads(pending);
       } else if (!session) {
         const document = newDocument();
         setDocuments([document]);
@@ -508,7 +509,7 @@ export function useWorkspace({ confirm, promptUnsaved, notify }: WorkspaceOption
         window.clearTimeout(settingsSaveTimer.current);
       }
     };
-  }, [addPayload]);
+  }, [openPayloads]);
 
   // Persist the workspace shortly after it changes. This is the crash-recovery
   // file; closing the window flushes it explicitly (see flushSession).

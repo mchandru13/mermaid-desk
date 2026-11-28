@@ -87,6 +87,50 @@ describe("workspace state", () => {
     expect(result.current.active?.content).toContain("sequenceDiagram");
   });
 
+  it("does not add duplicate paths from one open batch", async () => {
+    const { result } = setup();
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    const payload = {
+      path: "C:\\mock\\batch.mmd",
+      name: "batch.mmd",
+      content: "graph TD",
+      modified: 1,
+      size: 8,
+    };
+    const samePath = { ...payload, path: "c:/mock/BATCH.mmd" };
+
+    act(() => result.current.openPayloads([payload, samePath]));
+
+    expect(
+      result.current.documents.filter(
+        (document) => document.path && /batch\.mmd$/i.test(document.path),
+      ),
+    ).toHaveLength(1);
+    expect(result.current.active?.path).toBe(payload.path);
+  });
+
+  it("focuses an already-open path instead of adding another tab", async () => {
+    const { result } = setup();
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    const payload = {
+      path: "C:\\mock\\existing.mmd",
+      name: "existing.mmd",
+      content: "graph TD",
+      modified: 1,
+      size: 8,
+    };
+
+    act(() => result.current.openPayloads([payload]));
+    const documentId = result.current.active!.id;
+    act(() => result.current.createDocument("graph LR", "Other"));
+    act(() =>
+      result.current.openPayloads([{ ...payload, path: "c:/mock/EXISTING.mmd" }]),
+    );
+
+    expect(result.current.documents).toHaveLength(3);
+    expect(result.current.activeId).toBe(documentId);
+  });
+
   it("asks before closing a dirty document and honours cancel", async () => {
     const { result, promptUnsaved } = setup();
     await waitFor(() => expect(result.current.ready).toBe(true));
