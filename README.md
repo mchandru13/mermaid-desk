@@ -30,7 +30,7 @@ feature.
 - **Zoom & pan** — mouse-wheel zoom at the cursor, drag to pan, fit to window, and
   keyboard zoom controls.
 - **Themes** — light, dark, and follow-system, applied to both the UI and diagrams.
-- **Templates** — 15 ready-made diagrams across process, structure, time, and data.
+- **Templates** — 19 ready-made diagrams across process, structure, time, and data.
 - **Diagnostics** — Mermaid syntax errors with line number and "Go to line".
 - **Recent files**, **auto-save** (for saved files), **word wrap**, **line numbers**,
   and adjustable font size.
@@ -93,9 +93,10 @@ npm run build          # type-check + production frontend bundle
 ## Tests
 
 ```powershell
-npm run test              # Vitest: 6 files / 49 tests
-npm run test:e2e          # Playwright: 22 UI scenarios in Chromium (incl. offline)
-cd src-tauri; cargo test  # Rust: 30 unit/integration tests
+npm run test              # Vitest: 6 files / 70 tests
+npm run test:e2e          # Playwright: 26 UI scenarios in Chromium (incl. offline)
+cd src-tauri; cargo test  # Rust: 69 unit/integration tests
+npm run test:scripts      # Release tooling: 31 tests
 ```
 
 `npm run test:e2e` expects a production bundle: run `npm run build` first. The
@@ -122,7 +123,7 @@ Two GitHub Actions workflows live in `.github/workflows/`:
 | `ci.yml` | push to `main`, pull request, manual | frontend type-check + Vitest + production build; Playwright browser E2E on that bundle; Rust `fmt`/`clippy -D warnings`/tests on **Windows, macOS and Ubuntu** |
 | `build.yml` | manual, or pushing a `v*` tag | `tauri-action` bundles on all three platforms. Manual runs upload workflow artifacts; a tag also creates a **draft GitHub release** with the installers attached and notes taken from `CHANGELOG.md` |
 
-The 43-check desktop suite stays local (`npm run test:desktop`): it drives the real
+The 54-check desktop suite stays local (`npm run test:desktop`): it drives the real
 Tauri window with `tauri-driver`, native dialogs and WebView2, which the hosted runners
 do not provide. Everything else is covered in CI.
 
@@ -209,5 +210,4 @@ docs/                    assessment, architecture, verification
 
 MIT (see `LICENSE`). Third-party components are listed in `THIRD_PARTY_NOTICES.md`;
 Mermaid.js and Monaco keep their own MIT licences, DOMPurify is dual MPL-2.0/Apache-2.0.
-
 
